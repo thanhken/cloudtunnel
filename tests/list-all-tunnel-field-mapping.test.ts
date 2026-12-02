@@ -50,7 +50,7 @@ describe("listAll field mapping", () => {
     const { listAll } = await import("../src/core/orchestrator-manage.js");
     await upsertEntry("api.abc.com", {
       subdomain: "api", zone: "abc.com", zoneId: "z1", port: 8080, proto: "http", tunnelId: "tun-1",
-      state: "stopped", expiresAt: "2026-12-01T00:00:00.000Z", protectedFor: ["ops@abc.com", "@abc.com"], createdBy: "api",
+      state: "stopped", expiresAt: "2099-12-01T00:00:00.000Z", protectedFor: ["ops@abc.com", "@abc.com"], createdBy: "api",
     });
 
     const [t] = await listAll(cf);
@@ -65,7 +65,7 @@ describe("listAll field mapping", () => {
       serviceIssue: null,
       pid: null,
       managed: true,
-      expiresAt: "2026-12-01T00:00:00.000Z",
+      expiresAt: "2099-12-01T00:00:00.000Z",
       protected: ["ops@abc.com", "@abc.com"],
       createdBy: "api",
     });
