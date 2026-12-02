@@ -60,6 +60,15 @@ describe("MCP tools", () => {
     expect(deps.up).toHaveBeenCalledWith("x:3000", expect.objectContaining({ replace: true }));
   });
 
+  it("tunnel_up accepts a wildcard subdomain but not a partial one", async () => {
+    const deps = makeDeps();
+    const h = createToolHandlers(deps);
+    await h.tunnel_up({ port: 3000, subdomain: "*" });
+    expect(deps.up).toHaveBeenCalledWith("*:3000", expect.anything());
+    const r = await h.tunnel_up({ port: 3000, subdomain: "*a" });
+    expect(r.isError).toBe(true);
+  });
+
   it("tunnel_up passes protect rules through to the API", async () => {
     const deps = makeDeps();
     await createToolHandlers(deps).tunnel_up({ port: 3000, subdomain: "x", protect: ["a@x.com"] });

@@ -3,7 +3,7 @@
  * public entry, so the `createdBy` marker can't be spoofed by API users.
  */
 import { ensureProxyConfigured } from "../config/proxy.js";
-import { parseProtect } from "../core/protect-spec.js";
+import { assertProtectable, parseProtect } from "../core/protect-spec.js";
 import { getCredentials } from "../config/store.js";
 import { resolveCf, type Cf } from "../cloudflare/client.js";
 import { ensureCloudflared } from "../connector/binary.js";
@@ -72,6 +72,7 @@ export async function createSession(
   const ttlMs = opts.ttl !== undefined ? parseTtl(opts.ttl) : undefined;
   const protocol = opts.protocol ? parseTransportProtocol(opts.protocol) : undefined;
   const protect = opts.protect?.length ? parseProtect(opts.protect) : undefined;
+  for (const s of parsed) assertProtectable(s.subdomain, protect);
 
   const client = cf();
   const creds = getCredentials();

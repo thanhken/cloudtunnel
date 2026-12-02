@@ -64,8 +64,13 @@ export interface ServiceDescriptor {
 export const fqdnFor = (subdomain: string, zone: string): string =>
   subdomain === "@" ? zone : `${subdomain}.${zone}`;
 
-/** Stable, filesystem-safe id derived from the fqdn (shared by every backend). */
-export const serviceSlug = (fqdn: string): string => fqdn.replace(/[^a-zA-Z0-9]+/g, "-");
+const sanitize = (s: string): string => s.replace(/[^a-zA-Z0-9]+/g, "-");
+
+/** Stable, filesystem-safe id derived from the fqdn (shared by every backend).
+ * A wildcard `*.zone` becomes `_wildcard-zone`: `_` can never appear in a
+ * subdomain, so it can't collide with a real `wildcard.zone` (or `-.zone`). */
+export const serviceSlug = (fqdn: string): string =>
+  fqdn.startsWith("*.") ? `_wildcard-${sanitize(fqdn.slice(2))}` : sanitize(fqdn);
 
 /** The cloudtunnel args a boot service re-runs: recreate this one subdomain in the
  * foreground, non-interactively. Round-trips through `parseTunnelSpec` on boot. */

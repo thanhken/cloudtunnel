@@ -6,7 +6,7 @@ Install: `npm i -g @iamken/cloudtunnel`, then `cloudtunnel login` once (Cloudfla
 
 ## Docs
 
-- [Quickstart](https://github.com/thanhken/cloudtunnel#quickstart): `cloudtunnel api:8080` → `https://api.<your-domain>`; spec is `[subdomain:]port[@host]`
+- [Quickstart](https://github.com/thanhken/cloudtunnel#quickstart): `cloudtunnel api:8080` → `https://api.<your-domain>`; spec is `[subdomain:]port[@host]` (`@` = apex, `'*'` = one-level wildcard `*.<domain>`)
 - [Commands](https://github.com/thanhken/cloudtunnel#commands): `up`, `ls`, `delete`, `logs`, `url`, `mcp`, `service repair`
 - [Share safely](https://github.com/thanhken/cloudtunnel#share-safely): `--ttl 2h`, `--protect alice@x.com,@company.com`
 - [For AI agents](https://github.com/thanhken/cloudtunnel#for-ai-agents): MCP tools (`tunnel_up`, `tunnel_list`, `tunnel_down`, `tunnel_logs`), Node API, `--json`, exit codes

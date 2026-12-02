@@ -25,6 +25,10 @@ describe("service-exec", () => {
 
   it("slugs the fqdn and maps apex to the bare zone", () => {
     expect(serviceSlug("api.abc.com")).toBe("api-abc-com");
+    expect(serviceSlug("*.abc.com")).toBe("_wildcard-abc-com");
+    expect(serviceSlug("wildcard.abc.com")).not.toBe(serviceSlug("*.abc.com"));
+    expect(serviceSlug("-.abc.com")).not.toBe(serviceSlug("*.abc.com"));
+    expect(fqdnFor("*", "abc.com")).toBe("*.abc.com");
     expect(fqdnFor("@", "abc.com")).toBe("abc.com");
     expect(fqdnFor("api", "abc.com")).toBe("api.abc.com");
   });
@@ -33,6 +37,7 @@ describe("service-exec", () => {
 describe("systemd backend", () => {
   it("names the unit from the fqdn slug", () => {
     expect(systemd.label("api.abc.com")).toBe("cloudtunnel-api-abc-com.service");
+    expect(systemd.label("*.abc.com")).toBe("cloudtunnel-_wildcard-abc-com.service");
   });
   it("re-runs the up args in the foreground with node/PATH/restart", () => {
     const u = systemd.buildUnit(desc);

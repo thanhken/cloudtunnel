@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import { parseProtect, webmailRules } from "../core/protect-spec.js";
+import { assertProtectable, parseProtect, webmailRules } from "../core/protect-spec.js";
 import { ensureAccessApp } from "../core/access-protection.js";
 import { deleteAccessApp } from "../cloudflare/access.js";
 import { CliError } from "../ui/errors.js";
@@ -55,7 +55,7 @@ async function promptPort(): Promise<number> {
 async function resolveSpecSubdomain(spec: TunnelSpec, opts: UpOptions): Promise<string | undefined> {
   if (spec.subdomain !== undefined) return spec.subdomain;
   if (opts.yes || !isInteractive()) return undefined; // random
-  const input = await promptText({ message: `Subdomain for :${spec.port}`, placeholder: "blank = random · @ = root domain" });
+  const input = await promptText({ message: `Subdomain for :${spec.port}`, placeholder: "blank = random · @ = root domain · * = wildcard" });
   return input.trim() || undefined; // blank → random
 }
 
@@ -104,6 +104,10 @@ async function runUp(specArgs: string[], opts: UpOptions): Promise<void> {
   for (const spec of specs) {
     let name = await resolveSpecSubdomain(spec, opts);
     if (opts.service && name === undefined) name = randomSlug();
+    assertProtectable(name, protect);
+    if (name === "*" && !opts.keepAlive) {
+      say.warn(`*.${domain} routes every subdomain without its own DNS record to :${spec.port} (typos and old names included).`);
+    }
     items.push({
       port: spec.port, proto: opts.proto, name, zone: domain, host: spec.host,
       defaultZone: creds.defaultZone, force: opts.force, yes: opts.yes, protect,

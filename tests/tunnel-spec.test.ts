@@ -40,6 +40,17 @@ describe("parseTunnelSpec", () => {
     expect(parseTunnelSpec("@:8080@10.0.0.2")).toEqual({ subdomain: "@", port: 8080, host: "10.0.0.2" });
   });
 
+  it("parses a one-level wildcard subdomain", () => {
+    expect(parseTunnelSpec("*:8080")).toEqual({ subdomain: "*", port: 8080 });
+    expect(parseTunnelSpec("*:8080@10.0.0.2")).toEqual({ subdomain: "*", port: 8080, host: "10.0.0.2" });
+  });
+
+  it("rejects partial and multi-level wildcards", () => {
+    for (const bad of ["*a:8080", "a*:8080", "**:8080", "*.dev:8080", "a.*:8080", "*-x:8080"]) {
+      expect(() => parseTunnelSpec(bad)).toThrow(/Invalid spec/);
+    }
+  });
+
   it("rejects malformed specs", () => {
     for (const bad of ["", ":8080", "api:", "api:0", "api:99999", "api:8080:https", "api:8080@a b"]) {
       expect(() => parseTunnelSpec(bad)).toThrow();

@@ -249,6 +249,34 @@ describe("createTunnelSubdomain", () => {
     expect(callOrder).toEqual(["createTunnel", "getTunnelToken", "putIngress", "createCname"]);
   });
 
+  it("provisions a wildcard: *.zone ingress + CNAME, filesystem-safe tunnel name", async () => {
+    const { createTunnelSubdomain } = await import("../src/core/orchestrator-create.js");
+    const { createTunnel, getTunnelToken, putIngress } = await import("../src/cloudflare/tunnels.js");
+    const { createCname } = await import("../src/cloudflare/dns.js");
+    const { resolveZone } = await import("../src/cloudflare/zones.js");
+    const { currentBootId } = await import("../src/connector/registry.js");
+
+    vi.mocked(createTunnel).mockResolvedValue({ id: "tunnel-123", name: "ct-wildcard-abcd" });
+    vi.mocked(getTunnelToken).mockResolvedValue("token-xyz");
+    vi.mocked(createCname).mockResolvedValue({
+      id: "dns-456", type: "CNAME", name: "*.example.com", content: "tunnel-123.cfargotunnel.com", proxied: true,
+    });
+    vi.mocked(resolveZone).mockResolvedValue({ id: "zone-789", name: "example.com" });
+    vi.mocked(currentBootId).mockResolvedValue("boot-id-stable");
+
+    const res = await createTunnelSubdomain({ token: "cf-token", accountId: "account-123" }, {
+      port: 3000, proto: "http", name: "*", zone: "example.com",
+    });
+
+    expect(res.host.hostname).toBe("*.example.com");
+    expect(vi.mocked(createTunnel).mock.calls[0]![1]).toMatch(/^ct-wildcard-[0-9a-f]{4}$/);
+    expect(vi.mocked(putIngress).mock.calls[0]![2]).toEqual([
+      { hostname: "*.example.com", service: "http://localhost:3000" },
+      { service: "http_status:404" },
+    ]);
+    expect(vi.mocked(createCname)).toHaveBeenCalledWith("cf-token", "zone-789", "*.example.com", "tunnel-123");
+  });
+
   it("records running state after successful creation", async () => {
     const { createTunnelSubdomain } = await import("../src/core/orchestrator-create.js");
     const { createTunnel, getTunnelToken, putIngress } = await import("../src/cloudflare/tunnels.js");

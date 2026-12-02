@@ -12,6 +12,12 @@ describe("boot service argv with --protect", () => {
     expect(parseServiceArgv(argv)).toEqual({ ...base, host: undefined, protect: ["a@x.com", "@corp.io"] });
   });
 
+  it("round-trips a wildcard subdomain through the unit argv", () => {
+    const argv = buildUpArgs({ ...base, subdomain: "*" });
+    expect(argv[1]).toBe("*:8080");
+    expect(parseServiceArgv(argv)).toEqual({ ...base, subdomain: "*", host: undefined });
+  });
+
   it("an unprotected service has no --protect and parses without it", () => {
     const argv = buildUpArgs(base);
     expect(argv).not.toContain("--protect");

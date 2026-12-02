@@ -50,8 +50,8 @@ export async function runMcpServer(version: string): Promise<void> {
     ].join(" "),
     inputSchema: z.object({
       port: z.number().int().min(1).max(65535).describe("Local port to expose"),
-      subdomain: z.string().regex(/^(@|[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)$/).optional()
-        .describe("Subdomain to use (random if omitted); '@' = the bare domain"),
+      subdomain: z.string().regex(/^(@|\*|[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)$/).optional()
+        .describe("Subdomain to use (random if omitted); '@' = the bare domain; '*' = wildcard (*.<domain>: every subdomain without its own record — only when the user asked for it)"),
       domain: z.string().optional().describe("Which of the user's domains (default: their only / default domain)"),
       proto: z.enum(["http", "https"]).optional().describe("Protocol of the LOCAL service (default http)"),
       ttl: z.string().optional().describe("Auto-release after e.g. '30m', '2h', '1d' (1m–30d)"),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessIncludes, parseProtect, webmailRules } from "../src/core/protect-spec.js";
+import { accessIncludes, assertProtectable, parseProtect, webmailRules } from "../src/core/protect-spec.js";
 
 describe("parseProtect", () => {
   it("accepts emails and @domains, comma-separated or as a list, normalized + deduped", () => {
@@ -34,5 +34,15 @@ describe("accessIncludes", () => {
       { email: { email: "a@x.com" } },
       { email_domain: { domain: "corp.io" } },
     ]);
+  });
+});
+
+describe("assertProtectable", () => {
+  it("refuses protect rules on a wildcard only", () => {
+    expect(() => assertProtectable("*", ["a@x.com"])).toThrow(/wildcard/);
+    expect(() => assertProtectable("*", undefined)).not.toThrow();
+    expect(() => assertProtectable("*", [])).not.toThrow();
+    expect(() => assertProtectable("api", ["a@x.com"])).not.toThrow();
+    expect(() => assertProtectable(undefined, ["a@x.com"])).not.toThrow();
   });
 });

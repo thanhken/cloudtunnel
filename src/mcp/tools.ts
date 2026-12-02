@@ -30,7 +30,7 @@ export interface ToolResult {
 
 export const MAX_LOG_LINES = 500;
 /** A DNS label or "@" (the bare domain) — nothing that could change the spec. */
-const SUBDOMAIN_RE = /^(@|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/i;
+const SUBDOMAIN_RE = /^(@|\*|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/i;
 
 const ok = (data: Record<string, unknown>): ToolResult => ({
   content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
@@ -83,7 +83,7 @@ export function createToolHandlers(deps: ToolDeps) {
       if (closing) return fail(new CliError("The MCP server is shutting down."));
       const run = (async () => {
         if (args.subdomain !== undefined && !SUBDOMAIN_RE.test(args.subdomain)) {
-          throw new CliError(`Invalid subdomain "${args.subdomain}".`, { hint: "letters, digits and '-' only (or '@' for the bare domain)" });
+          throw new CliError(`Invalid subdomain "${args.subdomain}".`, { hint: "letters, digits and '-' only (or '@' for the bare domain, '*' for a wildcard)" });
         }
         const spec = `${args.subdomain ? `${args.subdomain}:` : ""}${args.port}${args.host ? `@${args.host}` : ""}`;
         // Policy runs on what the spec actually parses to, not on raw args.

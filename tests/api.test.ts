@@ -73,6 +73,13 @@ describe("Node API", () => {
     expect(provisionTunnels).not.toHaveBeenCalled();
   });
 
+  it("up() refuses --protect on a wildcard before touching the network", async () => {
+    const { up } = await import("../src/api/index.js");
+    const { provisionTunnels } = await import("../src/core/tunnel-provisioner.js");
+    await expect(up(["api:3000", "*:3001"], { protect: ["a@x.com"] })).rejects.toMatchObject({ exitCode: 2 });
+    expect(provisionTunnels).not.toHaveBeenCalled();
+  });
+
   it("down() never touches boot services (they'd resurrect the tunnel)", async () => {
     const { down } = await import("../src/api/index.js");
     const { releaseTargets } = await import("../src/core/release-targets.js");

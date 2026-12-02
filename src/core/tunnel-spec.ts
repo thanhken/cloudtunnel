@@ -3,7 +3,7 @@ import { validateHost } from "./ingress.js";
 
 /** One tunnel to bring up, parsed from a positional `up` argument. */
 export interface TunnelSpec {
-  subdomain?: string; // absent ⇒ random slug; "@" ⇒ root/apex domain
+  subdomain?: string; // absent ⇒ random slug; "@" ⇒ root/apex domain; "*" ⇒ wildcard
   port: number;
   host?: string; // forward target (absent ⇒ localhost)
 }
@@ -15,6 +15,11 @@ export interface TunnelSpec {
  *
  * A leading `@` means the root/apex domain (kept as the subdomain), which is
  * distinct from the `@host` forward-target delimiter that follows the port.
+ *
+ * A `*` subdomain is a one-level wildcard (`*.<domain>`): every subdomain
+ * without its own record reaches this tunnel. Only a bare `*` is accepted —
+ * partial (`a*`) or multi-level (`*.dev`) wildcards aren't covered by
+ * Cloudflare's Universal SSL.
  */
 export function parseTunnelSpec(spec: string): TunnelSpec {
   const raw = spec.trim();
@@ -62,8 +67,8 @@ export function parseTunnelSpec(spec: string): TunnelSpec {
   }
   // A DNS label (or "@" for the apex). Guards the Cloudflare API and, with
   // `--service`, keeps the subdomain a single unquoted token in the unit ExecStart.
-  if (subdomain !== undefined && subdomain !== "@" && !/^[a-zA-Z0-9-]+$/.test(subdomain)) {
-    throw bad("subdomain may contain only letters, digits, and hyphens");
+  if (subdomain !== undefined && subdomain !== "@" && subdomain !== "*" && !/^[a-zA-Z0-9-]+$/.test(subdomain)) {
+    throw bad("subdomain may contain only letters, digits, and hyphens (or '*' for a wildcard)");
   }
   return { subdomain, port, ...(host ? { host } : {}) };
 }

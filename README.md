@@ -59,8 +59,9 @@ A **spec** is `[subdomain:]port[@host]`:
 | `api:8080` | `api.<domain>` → `localhost:8080` |
 | `api:8080@192.168.1.20` | `api.<domain>` → `192.168.1.20:8080` (a LAN device, container, another server) |
 | `@:8080` | the root/apex domain itself |
+| `'*:8080'` | wildcard `*.<domain>` — every subdomain without its own record → `localhost:8080` |
 
-Run `cloudtunnel` with no arguments and it guides you (port → subdomain → domain). A missing subdomain becomes a random name; a missing host is `localhost`. The local-service protocol is `--proto http|https` (default `http`); replacing an existing DNS record asks first — `-y` to skip, `-f` to also replace a non-tunnel record.
+Run `cloudtunnel` with no arguments and it guides you (port → subdomain → domain). A missing subdomain becomes a random name; a missing host is `localhost`. Quote the wildcard (`'*:8080'`) so the shell doesn't expand it; it covers one level only (`a.<domain>`, not `a.b.<domain>`), and names that have their own record (`api:8080`) keep winning over it. Your app sees the real hostname in the `Host` header. The local-service protocol is `--proto http|https` (default `http`); replacing an existing DNS record asks first — `-y` to skip, `-f` to also replace a non-tunnel record.
 
 ---
 
@@ -123,6 +124,7 @@ Notes on `--protect`:
 - Don't protect **webhook receivers** (Stripe, GitHub…) — they can't log in. Use an unguessable subdomain and verify the webhook signature instead.
 - `@gmail.com`-style rules let *anyone* with an account there in; cloudtunnel warns about them.
 - The Access app is named `cloudtunnel:<hostname>` and is removed together with the tunnel.
+- Not available on a wildcard (`'*:8080'`): an Access app on `*.<domain>` would also gate every other subdomain on the zone.
 
 ---
 

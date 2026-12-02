@@ -47,3 +47,15 @@ export type AccessInclude = { email: { email: string } } | { email_domain: { dom
 export function accessIncludes(rules: string[]): AccessInclude[] {
   return rules.map((r) => (r.startsWith("@") ? { email_domain: { domain: r.slice(1) } } : { email: { email: r } }));
 }
+
+/** `--protect` is refused on a wildcard: an Access app on `*.<domain>` matches
+ * by hostname at the edge, so it would also put the PIN login in front of every
+ * other subdomain on the zone that has no Access app of its own — DNS records
+ * don't scope it the way they scope tunnel routing. Throws a usage error (exit 2). */
+export function assertProtectable(subdomain: string | undefined, protect?: string[]): void {
+  if (subdomain !== "*" || !protect?.length) return;
+  throw new CliError("--protect can't be used with a wildcard (*) subdomain.", {
+    exitCode: 2,
+    hint: "an Access app on *.<domain> would also gate other subdomains on the zone; protect named subdomains instead",
+  });
+}

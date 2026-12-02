@@ -142,7 +142,7 @@ export async function createTunnelSubdomain(cf: Cf, opts: CreateOptions): Promis
   let dnsRecordId: string | undefined;
   try {
     const suffix = randomInt(0x10000).toString(16).padStart(4, "0");
-    const label = host.subdomain === "@" ? "root" : host.subdomain;
+    const label = host.subdomain === "@" ? "root" : host.subdomain === "*" ? "wildcard" : host.subdomain;
     const tunnel = await createTunnel(cf, `${MANAGED_TUNNEL_PREFIX}${label}-${suffix}`);
     tunnelId = tunnel.id;
     const token = await getTunnelToken(cf, tunnelId);
