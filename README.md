@@ -63,6 +63,8 @@ A **spec** is `[subdomain:]port[@host]`:
 
 Run `cloudtunnel` with no arguments and it guides you (port → subdomain → domain). A missing subdomain becomes a random name; a missing host is `localhost`. Quote the wildcard (`'*:8080'`) so the shell doesn't expand it; it covers one level only (`a.<domain>`, not `a.b.<domain>`), and names that have their own record (`api:8080`) keep winning over it. Your app sees the real hostname in the `Host` header. The local-service protocol is `--proto http|https` (default `http`); replacing an existing DNS record asks first — `-y` to skip, `-f` to also replace a non-tunnel record.
 
+**The apex (`@`) and existing DNS records.** cloudtunnel points the apex at the tunnel with a proxied CNAME, which Cloudflare flattens. Mail and verification records can stay where they are. MX, TXT (SPF, site verification), CAA and other non-web records at the apex are never deleted or changed, so **Cloudflare Email Routing keeps working**, and you don't need `-f` when those are the only records there. Only web-routing records (A, AAAA, CNAME) conflict. Without `-f` cloudtunnel refuses and changes nothing; with `-f` it replaces just those. If Cloudflare still refuses the CNAME, `up` shows Cloudflare's error and removes the tunnel it just created. It doesn't delete anything else to force its way through. `delete` and `--ttl` expiry remove only that tunnel and its own CNAME, so a wildcard (`*.<domain>`) tunnel next to it is not affected. Below the apex a CNAME can't share its name with other records, so there `-f` still replaces whatever record holds the name.
+
 ---
 
 ## Commands

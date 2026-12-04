@@ -81,6 +81,21 @@ export interface CreateResult {
 
 const tunnelIdFromCname = (content: string): string => content.replace(/\.cfargotunnel\.com\.?$/, "");
 
+/** Record types that route web traffic for a name — what a tunnel CNAME replaces. */
+const WEB_ROUTING_TYPES = new Set(["A", "AAAA", "CNAME"]);
+
+/**
+ * The records at a hostname that the tunnel's CNAME competes with. At the zone
+ * apex Cloudflare flattens a proxied CNAME and lets it sit next to MX/TXT/CAA…
+ * (e.g. Email Routing's MX + SPF, which can't even be deleted), so only
+ * A/AAAA/CNAME conflict there; every other type — including ones not known
+ * here — is never touched, with or without --force. Below the apex a CNAME
+ * can't share its name with any record, so all of them still conflict.
+ */
+function conflictingRecords(records: DnsRecord[], apex: boolean): DnsRecord[] {
+  return apex ? records.filter((r) => WEB_ROUTING_TYPES.has(r.type.toUpperCase())) : records;
+}
+
 /**
  * Create a tunnel subdomain transactionally (idempotent). Any leftover tunnel
  * record for the same hostname is cleaned up first, so re-running `up` never
@@ -92,7 +107,10 @@ export async function createTunnelSubdomain(cf: Cf, opts: CreateOptions): Promis
   const host = resolveHostSpec(opts, opts.defaultZone);
   const zone = await resolveZone(cf.token, host.zone);
 
-  const existingList = await findDnsRecords(cf.token, zone.id, host.hostname);
+  const apex = host.hostname.toLowerCase() === zone.name.toLowerCase();
+  // Only these are confirmed, replaced (--force) or released; whatever else
+  // lives at the apex stays exactly as it is (same id, content, TTL).
+  const existingList = conflictingRecords(await findDnsRecords(cf.token, zone.id, host.hostname), apex);
   let access: Protection | undefined;
   if (opts.reuse) {
     access = await applyProtection(cf, host.hostname, protectionRequest(opts), getEntry(host.hostname));
@@ -168,7 +186,7 @@ export async function createTunnelSubdomain(cf: Cf, opts: CreateOptions): Promis
 
 /**
  * Reuse the tunnel the registry already tracks for this hostname when its DNS
- * record is the only one and still points at it, and the tunnel is a live,
+ * record is the only conflicting one (apex MX/TXT don't count) and still points at it, and the tunnel is a live,
  * cloudtunnel-managed one. Ingress is re-applied (port/host may have changed)
  * and a fresh token fetched. This keeps restarts cheap (no DNS churn) and never
  * deletes a tunnel another supervisor's connector is serving. Returns null when

@@ -1,6 +1,6 @@
 import type { Cf } from "../cloudflare/client.js";
 import { removeAccessApp } from "./access-protection.js";
-import { resolveZone } from "../cloudflare/zones.js";
+import { findZone, resolveZone } from "../cloudflare/zones.js";
 import { deleteTunnelWithConnections, getTunnel, isManagedTunnel, listTunnels } from "../cloudflare/tunnels.js";
 import { deleteDnsRecord, findCname, isManagedDns } from "../cloudflare/dns.js";
 import type { DnsRecord, Tunnel as CfTunnel } from "../cloudflare/types.js";
@@ -20,6 +20,12 @@ import { saveUnmanagedScan, type ScannedUnmanaged } from "./unmanaged-scan-cache
 const tunnelIdFromCname = (content: string): string => content.replace(/\.cfargotunnel\.com\.?$/, "");
 const isNotFound = (err: unknown): boolean => err instanceof CliError && err.status === 404;
 const zoneFromFqdn = (fqdn: string): string => fqdn.slice(fqdn.indexOf(".") + 1);
+
+/** Zone id of a hostname the registry doesn't track: its parent domain, or the
+ * hostname itself when it is a zone apex (`example.com` → `example.com`, not `com`). */
+async function untrackedZoneId(cf: Cf, fqdn: string): Promise<string> {
+  return ((await findZone(cf.token, zoneFromFqdn(fqdn))) ?? (await resolveZone(cf.token, fqdn))).id;
+}
 
 /** Resolve a target to its registry entry / fqdn. Accepts a full hostname, the
  * `#` number, a subdomain name, or a tunnel-id prefix (all shown in `ls`).
@@ -60,7 +66,7 @@ export async function removeTunnelSubdomain(cf: Cf, target: string, opts: Remove
   if (!entry && !opts.force) {
     throw new CliError(`${fqdn} is not managed by cloudtunnel.`, { hint: "pass --force to release it anyway" });
   }
-  const zoneId = entry?.zoneId ?? (await resolveZone(cf.token, zoneFromFqdn(fqdn))).id;
+  const zoneId = entry?.zoneId ?? (await untrackedZoneId(cf, fqdn));
 
   const record = await findCname(cf.token, zoneId, fqdn); // fresh, authoritative
   if (record && !isManagedDns(record) && !opts.force) {
